@@ -6,8 +6,8 @@
     "type": "module",
     "scripts": {
         "dev": "node src/app.js",
-        "user": "node src/services/userService.js",
-        "services": "node src/mock-services/adminService.js & node src/mock-services/chatService.js & node src/mock-services/userService.js"
+        "user": "node mocks/userService.js",
+        "services": "node mocks/adminService.js & node mocks/chatService.js & node mocks/userService.js"
     },
     "keywords": [],
     "author": "",

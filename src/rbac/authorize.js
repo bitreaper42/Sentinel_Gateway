@@ -1,0 +1,28 @@
+import { isRoleAllowed } from "./rules.js";
+
+export default function authorize(req, res, next) {
+    // Extract the role from JWT (req.user) or API key metadata (req.client)
+    const role = req.user?.role || req.client?.role;
+
+    if (!role) {
+        return res.status(403).json({
+            error: "Forbidden",
+            message:
+                "Access Denied: No role found associated with credentials.",
+        });
+    }
+
+    // Resolve the route prefix (e.g., '/users', '/admin')
+    const parts = req.path.split("/");
+    const routePrefix = "/" + parts[1];
+
+    // Verify permission
+    if (!isRoleAllowed(role, routePrefix)) {
+        return res.status(403).json({
+            error: "Forbidden",
+            message: `Access Denied: Role '${role}' is not authorized to access '${routePrefix}'.`,
+        });
+    }
+
+    next();
+}

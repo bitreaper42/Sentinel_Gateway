@@ -11,7 +11,7 @@ function authenticate(req, res, next) {
     if (authHeader) {
         const parts = authHeader.split(" ");
 
-        if (parts.lenngth !== 2 || parts[0].toLowerCase() !== "bearer") {
+        if (parts.length !== 2 || parts[0].toLowerCase() !== "bearer") {
             return res.status(401).json({
                 error: "Invalid Authorization header format",
             });
