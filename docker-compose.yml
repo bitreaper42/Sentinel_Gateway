@@ -1,0 +1,25 @@
+services:
+    postgres:
+        image: postgres:15-alpine
+        container_name: sentinel_postgres
+        environment:
+            POSTGRES_USER: sentinel_user
+            POSTGRES_PASSWORD: sentinel_password
+            POSTGRES_DB: sentinel_db
+        ports:
+            - "5432:5432"
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+            - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+
+    redis:
+        image: redis:7-alpine
+        container_name: sentinel_redis
+        ports:
+            - "6379:6379"
+        volumes:
+            - redisdata:/data
+
+volumes:
+    pgdata:
+    redisdata:

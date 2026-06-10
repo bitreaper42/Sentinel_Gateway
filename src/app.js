@@ -1,6 +1,12 @@
 import express from "express";
-import routes from "./config/routes.js";
 import axios from "axios";
+import dotenv from "dotenv";
+
+import routes from "./config/routes.js";
+import "./db/postgres.js";
+import "./db/redis.js";
+
+dotenv.config();
 
 const app = express();
 
@@ -38,6 +44,7 @@ app.use(async (req, res) => {
     }
 });
 
-app.listen(3000, () => {
-    console.log("Main service running on 3000");
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`Main service running on ${PORT}`);
 });
