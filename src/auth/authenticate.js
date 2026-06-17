@@ -1,4 +1,7 @@
-function authenticate(req, res, next) {
+import { verifyToken } from './jwt.js';
+import { validateApiKey } from './apiKey.js';
+
+async function authenticate(req, res, next) {
     const authHeader = req.headers.authorization;
     const apiKey = req.headers["x-api-key"];
 
@@ -19,15 +22,37 @@ function authenticate(req, res, next) {
 
         const token = parts[1];
 
-        req.authType = "jwt";
-        req.token = token;
-
-        return next();
+        try {
+            const decoded = verifyToken(token);
+            req.authType = "jwt";
+            req.user = decoded;
+            return next();
+        } catch (err) {
+            return res.status(401).json({
+                error: "Invalid or expired JWT token",
+                details: err.message,
+            });
+        }
     }
 
     if (apiKey) {
-        req.authType = "api_key";
-        return next();
+        try {
+            const clientMetadata = await validateApiKey(apiKey);
+            if (!clientMetadata) {
+                return res.status(401).json({
+                    error: "Invalid or expired API Key",
+                });
+            }
+
+            req.authType = "api_key";
+            req.client = clientMetadata;
+            return next();
+        } catch (err) {
+            console.error("API Key authentication error:", err);
+            return res.status(500).json({
+                error: "Internal server error during authentication",
+            });
+        }
     }
 
     return res.status(401).json({
