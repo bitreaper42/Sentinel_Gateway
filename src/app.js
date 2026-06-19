@@ -7,6 +7,8 @@ import "./db/postgres.js";
 import "./db/redis.js";
 import rateLimiter from "./rate-limit/rateLimiter.js";
 import authenticate from "./auth/authenticate.js";
+import ipFilter from "./ip-filter/ipFilter.js";
+import authorize from "./rbac/authorize.js";
 
 dotenv.config();
 
@@ -14,8 +16,10 @@ const app = express();
 
 app.use(express.json());
 
+app.use(ipFilter);
 app.use(rateLimiter(5, 10000));
 app.use(authenticate);
+app.use(authorize);
 
 app.use(async (req, res) => {
     const parts = req.path.split("/");
