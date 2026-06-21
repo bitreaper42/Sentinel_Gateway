@@ -9,6 +9,8 @@ import rateLimiter from "./rate-limit/rateLimiter.js";
 import authenticate from "./auth/authenticate.js";
 import ipFilter from "./ip-filter/ipFilter.js";
 import authorize from "./rbac/authorize.js";
+import tracing from "./tracing/tracing.js";
+import auditLogger from "./audit/auditLogger.js";
 
 dotenv.config();
 
@@ -16,6 +18,8 @@ const app = express();
 
 app.use(express.json());
 
+app.use(tracing);
+app.use(auditLogger);
 app.use(ipFilter);
 app.use(rateLimiter(5, 10000));
 app.use(authenticate);

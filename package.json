@@ -5,7 +5,7 @@
     "main": "index.js",
     "type": "module",
     "scripts": {
-        "dev": "node src/app.js",
+        "dev": "node src/app.js | node scripts/logShipper.js",
         "user": "node mocks/userService.js",
         "services": "node mocks/adminService.js & node mocks/chatService.js & node mocks/userService.js"
     },
