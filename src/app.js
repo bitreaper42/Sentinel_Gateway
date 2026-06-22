@@ -19,23 +19,28 @@ const app = express();
 
 app.use(express.json());
 
+// 1. Tracing & Logging
 app.use(tracing);
-
 app.use(auditLogger);
 
-// 1. Drop blacklisted IPs immediately
+// 2. Firewall IP Filter
 app.use(ipFilter);
 
-// 2. rate limit to 5 requests every 10 seconds (10000ms)
-app.use(rateLimiter(5, 10000));
+// 3. Stage 1: Pre-Auth Rate Limiting (Fast IP protection - High Ceiling)
+app.use(rateLimiter({ type: "ip", limit: 15, windowMs: 10000 }));
 
-// 3. Authenticate all incoming requests using JWT or API Key
+// 4. Authenticate credentials (populates req.user or req.client)
 app.use(authenticate);
 
-// 4. Authorize route based on RBAC rules
+// 5. Stage 2: Post-Auth Rate Limiting (Strict client/org quotas)
+app.use(
+    rateLimiter({ type: "auth", userLimit: 5, orgLimit: 8, windowMs: 10000 }),
+);
+
+// 6. Authorization (RBAC)
 app.use(authorize);
 
-// 5. Route request to mock service
+// 7. Forward request to mock service
 app.use(async (req, res) => {
     const parts = req.path.split("/");
 

@@ -23,21 +23,39 @@ async function run() {
     `);
 
     // 2. Insert a test API key
-    const rawApiKey = "sentinel_test_key_123456";
-    const hashed = hashApiKey(rawApiKey);
+    // 2. Insert test API keys
+    const keysToSeed = [
+        {
+            raw: "sentinel_test_key_123456",
+            name: "Acme Corp",
+            role: "api-consumer",
+            org: "org_acme_01",
+        },
+        {
+            raw: "sentinel_test_key_second",
+            name: "Beta Corp",
+            role: "api-consumer",
+            org: "org_acme_01",
+        },
+    ];
 
-    // Clean up old seeds first
-    await pool.query("DELETE FROM api_keys WHERE key_hash = $1", [hashed]);
+    for (const keyInfo of keysToSeed) {
+        const hashed = hashApiKey(keyInfo.raw);
+        // Clean up old seeds first
+        await pool.query("DELETE FROM api_keys WHERE key_hash = $1", [hashed]);
 
-    await pool.query(
-        `
-        INSERT INTO api_keys (key_hash, client_name, role, organization_id)
-        VALUES ($1, $2, $3, $4)
-    `,
-        [hashed, "Acme Corp", "api-consumer", "org_acme_01"],
-    );
+        await pool.query(
+            `
+            INSERT INTO api_keys (key_hash, client_name, role, organization_id)
+            VALUES ($1, $2, $3, $4)
+        `,
+            [hashed, keyInfo.name, keyInfo.role, keyInfo.org],
+        );
+    }
 
-    console.log(`\n✅ Database seeded! Test API Key: ${rawApiKey}`);
+    console.log(`\n✅ Database seeded!`);
+    console.log(`   Key 1 (Acme Corp): sentinel_test_key_123456`);
+    console.log(`   Key 2 (Beta Corp): sentinel_test_key_second`);
 
     // 3. Generate a signed JWT using the private RSA key
     const privateKey = fs.readFileSync(
