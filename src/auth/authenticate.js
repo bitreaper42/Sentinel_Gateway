@@ -8,8 +8,6 @@ async function authenticate(req, res, next) {
         (path) => req.path === path || req.path.startsWith(path + "/"),
     );
     if (isPublic) {
-        console.log("public path encountered!!");
-
         req.authType = "public"; // marker for donwstream
         return next();
     }

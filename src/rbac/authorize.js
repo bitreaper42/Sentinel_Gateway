@@ -7,7 +7,6 @@ export default function authorize(req, res, next) {
         (path) => req.path === path || req.path.startsWith(path + "/"),
     );
     if (isPublic) {
-        console.log("public path encountered!!");
         return next();
     }
 

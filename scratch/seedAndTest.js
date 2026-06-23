@@ -1,5 +1,6 @@
 import pool from "../src/db/postgres.js";
 import { hashApiKey } from "../src/auth/apiKey.js";
+import redis from "../src/db/redis.js";
 
 import jwt from "jsonwebtoken";
 import fs from "fs";
@@ -7,6 +8,18 @@ import path from "path";
 
 async function run() {
     console.log("Seeding test data...");
+
+    // Seed dynamic routes in Redis (reads from env or falls back to localhost)
+    const userUrl = process.env.USER_SERVICE_URL || "http://localhost:3001";
+    const chatUrl = process.env.CHAT_SERVICE_URL || "http://localhost:3002";
+    const adminUrl = process.env.ADMIN_SERVICE_URL || "http://localhost:3003";
+
+    await redis.hset("gateway:routes", {
+        "/users": userUrl,
+        "/ai-chat": chatUrl,
+        "/admin": adminUrl,
+    });
+    console.log("✅ Dynamic routes seeded in Redis.");
 
     // 1. Create table (if not exists)
     await pool.query(`

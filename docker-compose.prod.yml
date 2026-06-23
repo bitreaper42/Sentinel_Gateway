@@ -1,0 +1,108 @@
+services:
+    postgres:
+        image: postgres:15-alpine
+        container_name: sentinel_postgres_prod
+        environment:
+            POSTGRES_USER: ${DB_USER}
+            POSTGRES_PASSWORD: ${DB_PASSWORD}
+            POSTGRES_DB: ${DB_NAME}
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres"]
+        volumes:
+            - pgdata_prod:/var/lib/postgresql/data
+            - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+        networks:
+            - sentinel_net
+
+    redis:
+        image: redis:7-alpine
+        container_name: sentinel_redis_prod
+        healthcheck:
+            test: ["CMD-SHELL", "redis-cli", "ping"]
+        volumes:
+            - redisdata_prod:/data
+        networks:
+            - sentinel_net
+
+    sentinel_gateway:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: sentinel_gateway_prod
+        depends_on:
+            redis:
+                condition: service_healthy
+            postgres:
+                condition: service_healthy
+        environment:
+            - PORT=${PORT}
+            - DATABASE_URL=${DOCKER_DATABASE_URL}
+            - REDIS_URL=${DOCKER_REDIS_URL}
+        volumes:
+            - ./scratch:/app/scratch # Mounts scratch folder only at runtime
+        networks:
+            - sentinel_net
+
+    # Mock Backend Services
+    user_service:
+        image: node:18-alpine
+        container_name: mock_user_service
+        working_dir: /app
+        volumes:
+            - .:/app
+        command: node mocks/userService.js
+        # ports:
+        #     - "3001:3001"
+        expose:
+            - "3001"
+        networks:
+            - sentinel_net
+
+    chat_service:
+        image: node:18-alpine
+        container_name: mock_chat_service
+        working_dir: /app
+        volumes:
+            - .:/app
+        command: node mocks/chatService.js
+        # ports:
+        #     - "3002:3002"
+        expose:
+            - "3002"
+        networks:
+            - sentinel_net
+
+    admin_service:
+        image: node:18-alpine
+        container_name: mock_admin_service
+        working_dir: /app
+        volumes:
+            - .:/app
+        command: node mocks/adminService.js
+        # ports:
+        #     - "3003:3003"
+        expose:
+            - "3003"
+        networks:
+            - sentinel_net
+
+    # NGINX Entrypoint (The only service exposed to the public port 80)
+    nginx:
+        image: nginx:alpine
+        container_name: sentinel_nginx_proxy
+        ports:
+            - "80:80"
+        volumes:
+            - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+        depends_on:
+            - sentinel_gateway
+        networks:
+            - sentinel_net
+
+volumes:
+    pgdata_prod:
+    redisdata_prod:
+
+networks:
+    sentinel_net:
+        driver: bridge
