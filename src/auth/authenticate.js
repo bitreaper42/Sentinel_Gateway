@@ -1,7 +1,19 @@
-import { verifyToken } from './jwt.js';
-import { validateApiKey } from './apiKey.js';
+import { verifyToken } from "./jwt.js";
+import { validateApiKey } from "./apiKey.js";
+import routes from "../config/routes.js";
 
 async function authenticate(req, res, next) {
+    // Bypass auth for public paths
+    const isPublic = routes.publicPaths.some(
+        (path) => req.path === path || req.path.startsWith(path + "/"),
+    );
+    if (isPublic) {
+        console.log("public path encountered!!");
+
+        req.authType = "public"; // marker for donwstream
+        return next();
+    }
+
     const authHeader = req.headers.authorization;
     const apiKey = req.headers["x-api-key"];
 

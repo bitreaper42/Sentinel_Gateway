@@ -1,6 +1,16 @@
 import { isRoleAllowed } from "./rules.js";
+import routes from "../config/routes.js";
 
 export default function authorize(req, res, next) {
+    // Bypass RBAC for public routes
+    const isPublic = routes.publicPaths.some(
+        (path) => req.path === path || req.path.startsWith(path + "/"),
+    );
+    if (isPublic) {
+        console.log("public path encountered!!");
+        return next();
+    }
+
     // Extract the role from JWT (req.user) or API key metadata (req.client)
     const role = req.user?.role || req.client?.role;
 

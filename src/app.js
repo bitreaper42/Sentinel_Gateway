@@ -43,19 +43,19 @@ app.use(authorize);
 // 7. Forward request to mock service
 app.use(async (req, res) => {
     const parts = req.path.split("/");
-
     const servicePrefix = "/" + parts[1];
-
     const remainingPath = parts.slice(2).join("/");
 
-    if (!routes[servicePrefix]) {
+    // Read from routes.services
+    if (!routes.services[servicePrefix]) {
         return res.status(404).json({
             error: "Route not found",
         });
     }
 
     const destURL =
-        routes[servicePrefix] + (remainingPath ? `/${remainingPath}` : "");
+        routes.services[servicePrefix] +
+        (remainingPath ? `/${remainingPath}` : "");
 
     try {
         const response = await axios({
